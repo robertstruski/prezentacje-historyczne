@@ -65,6 +65,7 @@ footer{background:#8f1d2c;color:#fff6e2;padding-block:22px}
 #v button,#v nav a{min-height:44px;min-width:44px;padding:4px 14px;border:0;border-radius:12px;background:#5a2438;color:#fff6e2;text-decoration:none;display:grid;place-items:center;cursor:pointer;flex:none}
 #v button:disabled{opacity:.35}
 html{overscroll-behavior-x:none}
+#v{touch-action:none}#r{touch-action:pan-x;outline:none}#r.duzy{touch-action:none;overflow-x:hidden;scroll-snap-type:none}#r>div{overflow:hidden}
 #r{overscroll-behavior-x:contain;flex:1;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;container-type:size}
 #r>div{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;display:grid;place-items:center}
 #r img{width:min(100cqw,177.78cqh);aspect-ratio:16/9;display:block}
@@ -132,21 +133,33 @@ $('akw').innerHTML=`<rect y="92" width="640" height="16" fill="#a8452b"/>`+Array
 for(const[d,P]of Object.entries(DZ))document.querySelector(`[data-d=${d}] .k`).innerHTML=P.map((p,i)=>`<a href="#${d}-${i+1}" style="--c:${p.c}"><img loading="lazy" src="${d}/${i+1}/okladka.webp" alt="" width="720" height="405"><div><h3>${i+1}. ${p.t}</h3><span>${p.n} ${p.n>20&&p.n%10>1&&p.n%10<5?"slajdy":"slajdów"}</span></div></a>`).join('');
 let blok=false,p=null,n=0,y=0;
 const pokaz=()=>{$('nr').textContent=`${n+1} z ${p.n}`;$('w').disabled=!n;$('d').disabled=n===p.n-1;$('pas').firstChild.style.width=(n+1)/p.n*100+'%'};
-const idz=k=>{if(!p)return;const c=Math.max(0,Math.min(p.n-1,k));if(blok){n=c;pokaz()}r.scrollTo({left:c*r.clientWidth})};
+const idz=k=>{if(!p)return;const c=Math.max(0,Math.min(p.n-1,k));if(blok)normalny();r.scrollTo({left:c*r.clientWidth})};
 const trasa=()=>{const m=/^#([a-z]+)-(\d+)$/.exec(location.hash),q=m&&DZ[m[1]]?.[m[2]-1];
- if(!q){if(document.fullscreenElement)document.exitFullscreen();p=null;$('v').hidden=true;$('dom').hidden=false;scrollTo(0,y);return}
+ if(!q){if(document.fullscreenElement)document.exitFullscreen();normalny();p=null;$('v').hidden=true;$('dom').hidden=false;scrollTo(0,y);return}
  for(let e=document.querySelector(`[data-d=${m[1]}]`);e;e=e.parentElement.closest('details'))e.open=true;
  if(!$('dom').hidden)y=scrollY;p=q;n=0;$('dom').hidden=true;$('v').hidden=false;$('t').textContent=p.t;
  r.innerHTML=Array.from({length:p.n},(_,s)=>`<div><img loading="lazy" src="${m[1]}/${+m[2]}/${String(s+1).padStart(2,'0')}.webp" alt="Slajd ${s+1}: ${p.t}"></div>`).join('');
  r.scrollLeft=0;pokaz();r.focus({preventScroll:true})};
 r.addEventListener('scroll',()=>{if(p&&!blok){const k=Math.round(r.scrollLeft/r.clientWidth);if(k!==n&&k>=0&&k<p.n){n=k;pokaz()}}});
-let szer=0;const ro=new ResizeObserver(()=>{if(p&&r.clientWidth!==szer){szer=r.clientWidth;r.scrollLeft=n*szer}});ro.observe(r);
-// powiększenie dwoma palcami: dopóki slajd jest powiększony, palec przesuwa obraz, a nie zmienia slajdu
-const vv=window.visualViewport,blokuj=b=>{if(b===blok)return;blok=b;r.style.overflowX=b?'hidden':'';r.style.scrollSnapType=b?'none':'';r.scrollTo({left:n*r.clientWidth,behavior:'instant'})};
-const duzy=()=>!!vv&&vv.scale>1.03;let palce=0;
-const sprawdz=()=>{if(palce<2&&!duzy())blokuj(false);else blokuj(true)};
-for(const z of['touchstart','touchend','touchcancel'])r.addEventListener(z,e=>{palce=e.touches.length;z==='touchstart'?palce>1&&blokuj(true):setTimeout(sprawdz,120)},{passive:true});
-vv?.addEventListener('resize',sprawdz);
+let szer=0;const ro=new ResizeObserver(()=>{if(p&&r.clientWidth!==szer){szer=r.clientWidth;normalny();r.scrollLeft=n*szer}});ro.observe(r);
+// własne powiększanie jak w galerii zdjęć: dwa palce albo podwójne stuknięcie; powiększony slajd przesuwa się palcem w każdą stronę i nie przeskakuje na następny
+let z=1,tx=0,ty=0,gest=null,stuk=null,ruszyl=false;
+const obraz=()=>r.children[n]?.querySelector('img');
+const ustaw=(a,x,y)=>{const o=obraz();if(!o)return;z=Math.max(1,Math.min(6,a));
+ const mx=Math.max(0,(o.offsetWidth*z-r.clientWidth)/2),my=Math.max(0,(o.offsetHeight*z-r.clientHeight)/2);
+ tx=Math.max(-mx,Math.min(mx,x));ty=Math.max(-my,Math.min(my,y));o.style.transform=z===1?'':`translate(${tx}px,${ty}px) scale(${z})`};
+const blokuj=b=>{if(b===blok)return;blok=b;r.classList.toggle('duzy',b);r.scrollTo({left:n*r.clientWidth,behavior:'instant'})};
+const normalny=()=>{ustaw(1,0,0);blokuj(false)};
+const stan=e=>{const b=r.getBoundingClientRect(),q=[...e.touches].slice(0,2).map(t=>[t.clientX-b.left-b.width/2,t.clientY-b.top-b.height/2]);
+ return q.length>1?{ile:2,x:(q[0][0]+q[1][0])/2,y:(q[0][1]+q[1][1])/2,d:Math.hypot(q[0][0]-q[1][0],q[0][1]-q[1][1])||1}:{ile:q.length,x:q[0]?.[0],y:q[0]?.[1]}};
+// punkt slajdu, który był pod palcami, zostaje pod palcami
+const przybliz=(a,x0,y0,x,y)=>{a=Math.max(1,Math.min(6,a));ustaw(a,x-(x0-tx)*a/z,y-(y0-ty)*a/z)};
+r.addEventListener('touchstart',e=>{gest=stan(e);if(gest.ile>1){ruszyl=true;blokuj(true)}else ruszyl=false},{passive:true});
+r.addEventListener('touchmove',e=>{if(!blok){ruszyl=true;return}if(e.cancelable)e.preventDefault();const g=stan(e);
+ if(gest&&g.ile===gest.ile){if(Math.hypot(g.x-gest.x,g.y-gest.y)>2)ruszyl=true;g.ile>1?przybliz(z*g.d/gest.d,gest.x,gest.y,g.x,g.y):ustaw(z,tx+g.x-gest.x,ty+g.y-gest.y)}gest=g},{passive:false});
+for(const k of['touchend','touchcancel'])r.addEventListener(k,e=>{const g=gest;gest=stan(e);if(e.touches.length)return;
+ if(z<1.08)normalny();
+ if(k==='touchend'&&!ruszyl&&g?.ile===1){const t=Date.now();if(stuk&&t-stuk.t<320&&Math.hypot(g.x-stuk.x,g.y-stuk.y)<40){stuk=null;e.preventDefault();if(blok)normalny();else{blokuj(true);przybliz(2.5,g.x,g.y,g.x,g.y)}}else stuk={t,x:g.x,y:g.y}}},{passive:false});
 $('w').onclick=()=>idz(n-1);$('d').onclick=()=>idz(n+1);
 addEventListener('keydown',e=>{if(!p)return;const k={ArrowRight:n+1,PageDown:n+1,ArrowLeft:n-1,PageUp:n-1,Home:0,End:p.n-1}[e.key];if(k!==undefined){e.preventDefault();idz(k)}else if(e.key==='Escape'&&!document.fullscreenElement)location.hash=''});
 if(!document.fullscreenEnabled)$('fs').hidden=true;
