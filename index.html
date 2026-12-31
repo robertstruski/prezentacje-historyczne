@@ -63,7 +63,7 @@ const P=[
 {t:'Pax Romana: życie w Cesarstwie Rzymskim',n:11,c:'#b9531c'},
 {t:'Osiągnięcia i dziedzictwo starożytnego Rzymu',n:11,c:'#0b6e69'},
 {t:'Chrześcijaństwo w świecie rzymskim',n:18,c:'#2b2f77'},
-{t:'Kryzys i upadek Cesarstwa Rzymskiego',n:23,c:'#7a1f4b'}];
+{t:'Kryzys i upadek Cesarstwa Rzymskiego',n:24,c:'#7a1f4b'}];
 const $=i=>document.getElementById(i),r=$('r');
 $('akw').innerHTML=`<rect y="92" width="640" height="16" fill="#a8452b"/>`+Array.from({length:7},(_,i)=>`<path fill-rule="evenodd" d="M${i*92} 108h92v170h-92zM${i*92+14} 278V160a32 32 0 0 1 64 0V278z" fill="#c75b35"/>`).join('');
 $('k').innerHTML=P.map((p,i)=>`<a href="#rzym-${i+1}" style="--c:${p.c}"><img src="rzym/${i+1}/okladka.webp" alt="" width="720" height="405"><div><h3>${i+1}. ${p.t}</h3><span>${p.n} ${p.n>20&&p.n%10>1&&p.n%10<5?"slajdy":"slajdów"}</span></div></a>`).join('');
