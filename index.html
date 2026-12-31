@@ -136,4 +136,9 @@ addEventListener('keydown',e=>{if(!p)return;const k={ArrowRight:n+1,PageDown:n+1
 if(!document.fullscreenEnabled)$('fs').hidden=true;
 $('fs').onclick=()=>(document.fullscreenElement?document.exitFullscreen():$('v').requestFullscreen()).catch(()=>{});
 addEventListener('hashchange',trasa);trasa();
+// przeglądarka trzyma starą kopię strony: po wejściu i powrocie do karty sprawdź, czy jest nowsza, i odśwież (nie w trakcie oglądania slajdów)
+const adr=location.pathname+location.search,tekst=c=>fetch(adr,{cache:c}).then(o=>o.ok?o.text():Promise.reject()),moja=tekst('force-cache');moja.catch(()=>{});
+let ost=0;const nowsza=async()=>{if(p||document.hidden||Date.now()-ost<30000)return;ost=Date.now();
+ try{const[a,b]=[await moja,await tekst('reload')];if(a!==b&&!p&&Date.now()-(+sessionStorage.odsw||0)>60000){sessionStorage.odsw=Date.now();location.reload()}}catch{}};
+addEventListener('pageshow',nowsza);document.addEventListener('visibilitychange',nowsza);
 }</script></body></html>
